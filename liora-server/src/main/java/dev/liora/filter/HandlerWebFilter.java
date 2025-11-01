@@ -1,0 +1,26 @@
+package dev.liora.filter;
+
+import dev.liora.mapping.HandlerMapping;
+import dev.liora.mapping.HandlerMethod;
+import reactor.core.publisher.Mono;
+
+/**
+ * 处理器的web过滤器
+ */
+public class HandlerWebFilter implements WebFilter {
+
+    private final HandlerMapping handlerMapping;
+
+    public HandlerWebFilter(HandlerMapping handlerMapping) {
+        this.handlerMapping = handlerMapping;
+    }
+
+    @Override
+    public Mono<?> filter(WebFilterChain chain) {
+        HandlerMethod mapping = handlerMapping.mapping(chain.getRequest());
+        if (mapping == null) {
+            return Mono.error(new RuntimeException("no mapping"));
+        }
+        return mapping.invoke(chain.getRequest());
+    }
+}
