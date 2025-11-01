@@ -1,5 +1,6 @@
 package dev.liora.server;
 
+import dev.liora.anno.Api;
 import dev.liora.filter.WebFilter;
 import dev.liora.mapping.HandlerMapping;
 import dev.liora.scanner.ApiMappingScanner;
@@ -43,7 +44,7 @@ public class LioraServer {
 
     public void start(int port) {
         // 创建扫描器
-        ApiMappingScanner scanner = new ApiMappingScanner(basePackage, dependencyInstances);
+        ApiMappingScanner scanner = new ApiMappingScanner(basePackage, dependencyInstances, Api.class);
         // 创建映射器
         HandlerMapping handlerMapping = new HandlerMapping(scanner);
         // 创建分发器

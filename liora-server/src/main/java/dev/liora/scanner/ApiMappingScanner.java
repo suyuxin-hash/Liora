@@ -3,6 +3,7 @@ package dev.liora.scanner;
 import dev.liora.anno.Api;
 
 import java.io.File;
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URISyntaxException;
@@ -17,19 +18,21 @@ public class ApiMappingScanner {
 
     private final String basePackage;
     private final Set<Object> dependencyInstances;
+    private final Class<? extends Annotation> annoClass;
 
-    public ApiMappingScanner(String basePackage, Set<Object> dependencyInstances) {
+    public ApiMappingScanner(String basePackage, Set<Object> dependencyInstances, Class<? extends Annotation> annoClass) {
         this.basePackage = basePackage;
         // 包装为不可变集合
         this.dependencyInstances = Collections.unmodifiableSet(dependencyInstances);
+        this.annoClass = annoClass;
     }
 
-    public ApiMappingScanner(String basePackage) {
-        this(basePackage, Collections.emptySet());
+    public ApiMappingScanner(String basePackage, Class<? extends Annotation> annoClass) {
+        this(basePackage, Collections.emptySet(), annoClass);
     }
 
-    public ApiMappingScanner(String basePackage, Object... dependencyInstances) {
-        this(basePackage, new HashSet<>(dependencyInstances.length, 1));
+    public ApiMappingScanner(String basePackage, Class<? extends Annotation> annoClass, Object... dependencyInstances) {
+        this(basePackage, new HashSet<>(dependencyInstances.length, 1), annoClass);
     }
 
     /**
@@ -116,7 +119,7 @@ public class ApiMappingScanner {
                     // 创建字节码对象
                     try {
                         Class<?> clazz = Class.forName(fullClassName);
-                        if (clazz.isAnnotationPresent(Api.class)) {
+                        if (clazz.isAnnotationPresent(annoClass)) {
                             classes.add(clazz);
                         }
                     } catch (ClassNotFoundException e) {
