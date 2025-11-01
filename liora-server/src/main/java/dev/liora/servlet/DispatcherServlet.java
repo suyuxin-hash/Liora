@@ -11,6 +11,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.PrintWriter;
 
 /**
  * 请求分发的servlet
@@ -28,7 +29,7 @@ public class DispatcherServlet extends HttpServlet {
     @Override
     protected void service(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         // 封装请求链
-        WebFilterChain chain = new WebFilterChain(webFilters, req);
+        WebFilterChain chain = new WebFilterChain(webFilters, req, resp);
         // 开启异步模式
         AsyncContext asyncContext = req.startAsync();
         // 执行过滤器
@@ -36,17 +37,15 @@ public class DispatcherServlet extends HttpServlet {
                 .doFinally(signalType -> asyncContext.complete())
                 .subscribe(
                         result -> {
-                            resp.setStatus(200);
-                            resp.setContentType("text/html");
+
                             try {
-                                if (result instanceof String) {
-                                    resp.getWriter().write((String) result);
-                                } else {
-                                    resp.getWriter().write(result.toString());
-                                }
+                                PrintWriter writer = resp.getWriter();
+                                writer.write(result);
+                                writer.flush();
                             } catch (IOException e) {
-                                resp.setStatus(500);
+                                throw new RuntimeException(e);
                             }
+
                         },
                         err -> {
                             resp.setStatus(500);

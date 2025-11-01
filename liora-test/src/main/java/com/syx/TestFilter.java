@@ -9,7 +9,7 @@ import reactor.core.publisher.Mono;
  */
 public class TestFilter implements WebFilter {
     @Override
-    public Mono<?> filter(WebFilterChain chain) {
+    public Mono<String> filter(WebFilterChain chain) {
         return chain.doFilter().contextWrite(ctx -> ctx.put("name", "syx"));
     }
 }

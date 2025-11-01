@@ -17,11 +17,11 @@ public class HandlerWebFilter implements WebFilter {
     }
 
     @Override
-    public Mono<?> filter(WebFilterChain chain) {
+    public Mono<String> filter(WebFilterChain chain) {
         HandlerMethod mapping = handlerMapping.mapping(chain.getRequest());
         if (mapping == null) {
             return Mono.error(new LioraMappingException("Can't match processor for url:" + chain.getRequest().getRequestURI()));
         }
-        return mapping.invoke(chain.getRequest());
+        return mapping.invoke(chain.getRequest(), chain.getResponse());
     }
 }

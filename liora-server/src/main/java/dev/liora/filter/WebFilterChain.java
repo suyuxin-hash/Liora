@@ -4,6 +4,7 @@ import org.reactivestreams.Publisher;
 import reactor.core.publisher.Mono;
 
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -13,18 +14,20 @@ public class WebFilterChain {
 
     private final WebFilter[] filters;
     private final HttpServletRequest request;
+    private final HttpServletResponse response;
     private int index = 0;
 
-    public WebFilterChain(WebFilter[] filters, HttpServletRequest request) {
+    public WebFilterChain(WebFilter[] filters, HttpServletRequest request, HttpServletResponse response) {
         this.filters = filters;
         this.request = request;
+        this.response = response;
     }
 
-    public Mono<?> doFilter() {
+    public Mono<String> doFilter() {
         if (index < filters.length) {
             return filters[index++].filter(this);
         }
-        return Mono.just(true);
+        return Mono.empty();
     }
 
     /**
@@ -33,5 +36,13 @@ public class WebFilterChain {
      */
     public HttpServletRequest getRequest() {
         return request;
+    }
+
+    /**
+     * 获取响应实例
+     * @return 响应实例
+     */
+    public HttpServletResponse getResponse() {
+        return response;
     }
 }

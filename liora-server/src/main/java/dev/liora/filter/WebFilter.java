@@ -13,5 +13,5 @@ public interface WebFilter {
      * @param chain 过滤器链
      * @return 过滤结果
      */
-    Mono<?> filter(WebFilterChain chain);
+    Mono<String> filter(WebFilterChain chain);
 }
