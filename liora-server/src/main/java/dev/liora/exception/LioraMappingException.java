@@ -1,4 +1,4 @@
-package dev.liora.exxception;
+package dev.liora.exception;
 
 /**
  * 路由映射异常，一般在找不到控制器的时候抛出这个异常

@@ -4,6 +4,8 @@ import com.alibaba.fastjson2.JSON;
 import dev.liora.anno.Body;
 import dev.liora.anno.Param;
 import dev.liora.anno.RespMeta;
+import dev.liora.exception.LioraException;
+import dev.liora.util.ResultUtil;
 import reactor.core.publisher.Mono;
 
 import javax.servlet.http.Cookie;
@@ -53,46 +55,16 @@ public class HandlerMethod {
             Object[] args = bindParams(request);
             Object result = handlerMethod.invoke(instance, args);
             if (result instanceof Mono) {
+                RespMeta respMeta = handlerMethod.getAnnotation(RespMeta.class);
                 Mono<?> mono = (Mono<?>) result;
-                return mono.map(resu -> handleResult(resu, response));
+                return mono.map(resu -> ResultUtil.handle(respMeta, response, resu));
             }
-            return Mono.error(new RuntimeException("方法返回值类型错误"));
+            return Mono.error(new LioraException("方法返回值类型错误"));
         } catch (IllegalAccessException | InvocationTargetException e) {
             throw new RuntimeException(e);
         }
     }
 
-    /**
-     * 处理结果
-     * @param result 处理结果
-     * @param response 响应对象
-     * @return 处理结果
-     */
-    private String handleResult(Object result, HttpServletResponse response) {
-        // 设置加载响应的元信息
-        Integer status = null;
-        String contentType = null;
-        if (handlerMethod.isAnnotationPresent(RespMeta.class)) {
-            // 获取注解
-            RespMeta respMeta = handlerMethod.getAnnotation(RespMeta.class);
-            // 解析元信息
-            status = respMeta.status();
-            contentType = respMeta.contentType();
-            contentType = contentType.isEmpty() ? null : contentType;
-        }
-        status = status == null ? 200 : status;
-        response.setStatus(status);
-        // 转化信息类型
-        if (result instanceof String) {
-            contentType = contentType == null? "text/html;charset=utf-8": contentType;
-            response.setContentType(contentType);
-            return (String) result;
-        } else {
-            contentType = contentType == null? "application/json;charset=utf-8": contentType;
-            response.setContentType(contentType);
-            return JSON.toJSONString(result);
-        }
-    }
 
     /**
      * 绑定参数

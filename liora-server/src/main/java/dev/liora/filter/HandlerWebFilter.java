@@ -1,6 +1,6 @@
 package dev.liora.filter;
 
-import dev.liora.exxception.LioraMappingException;
+import dev.liora.exception.LioraMappingException;
 import dev.liora.mapping.HandlerMapping;
 import dev.liora.mapping.HandlerMethod;
 import reactor.core.publisher.Mono;

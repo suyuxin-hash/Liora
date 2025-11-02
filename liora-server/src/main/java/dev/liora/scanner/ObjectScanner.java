@@ -1,6 +1,7 @@
 package dev.liora.scanner;
 
-import dev.liora.anno.Api;
+import dev.liora.exception.LioraException;
+import dev.liora.exception.LioraInitException;
 
 import java.io.File;
 import java.lang.annotation.Annotation;
@@ -11,27 +12,28 @@ import java.net.URL;
 import java.util.*;
 
 /**
- * 用于对所有的控制器映射进行扫描
- * ，会扫描基础目录以及子目录下所有带@ApiMapping注解的类
+ * 对指定的包下带有指定注解的对象进行扫描，
+ * 扫描到之后会自动创建对象，如果对象的创建需要依赖一些对象，
+ * 请提前注入，否则对象创建会失败。
  */
-public class ApiMappingScanner {
+public class ObjectScanner {
 
     private final String basePackage;
     private final Set<Object> dependencyInstances;
     private final Class<? extends Annotation> annoClass;
 
-    public ApiMappingScanner(String basePackage, Set<Object> dependencyInstances, Class<? extends Annotation> annoClass) {
+    public ObjectScanner(String basePackage, Set<Object> dependencyInstances, Class<? extends Annotation> annoClass) {
         this.basePackage = basePackage;
         // 包装为不可变集合
         this.dependencyInstances = Collections.unmodifiableSet(dependencyInstances);
         this.annoClass = annoClass;
     }
 
-    public ApiMappingScanner(String basePackage, Class<? extends Annotation> annoClass) {
+    public ObjectScanner(String basePackage, Class<? extends Annotation> annoClass) {
         this(basePackage, Collections.emptySet(), annoClass);
     }
 
-    public ApiMappingScanner(String basePackage, Class<? extends Annotation> annoClass, Object... dependencyInstances) {
+    public ObjectScanner(String basePackage, Class<? extends Annotation> annoClass, Object... dependencyInstances) {
         this(basePackage, new HashSet<>(dependencyInstances.length, 1), annoClass);
     }
 
@@ -47,7 +49,7 @@ public class ApiMappingScanner {
             // 获取构造方法
             Constructor<?>[] constructors = aClass.getConstructors();
             if (constructors.length != 1) {
-                throw new RuntimeException("类" + aClass.getName() + "的构造方法数量不为1");
+                throw new LioraInitException("类" + aClass.getName() + "的构造方法数量不为1");
             }
             Constructor<?> constructor = constructors[0];
             // 获取所有的参数
@@ -66,7 +68,7 @@ public class ApiMappingScanner {
             try {
                 instances.add(constructor.newInstance(args));
             } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
-                throw new RuntimeException(e);
+                throw new LioraInitException(e);
             }
         }
         return instances;
@@ -80,13 +82,13 @@ public class ApiMappingScanner {
         String basePackagePath = basePackage.replace('.', '/');
         URL resource = Thread.currentThread().getContextClassLoader().getResource(basePackagePath);
         if (resource == null) {
-            throw new RuntimeException("未找到包路径: " + basePackage);
+            throw new LioraException("未找到包路径: " + basePackage);
         }
         File basePath = null;
         try {
             basePath = new File(resource.toURI());
         } catch (URISyntaxException e) {
-            throw new RuntimeException(e);
+            throw new LioraInitException(e);
         }
         // 创建容器，扫描所有的类
         Set<Class<?>> classes = new HashSet<>();
@@ -123,7 +125,7 @@ public class ApiMappingScanner {
                             classes.add(clazz);
                         }
                     } catch (ClassNotFoundException e) {
-                        throw new RuntimeException(e);
+                        throw new LioraInitException(e);
                     }
                 }
             }

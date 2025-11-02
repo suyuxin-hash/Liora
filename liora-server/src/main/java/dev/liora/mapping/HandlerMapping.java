@@ -1,10 +1,11 @@
 package dev.liora.mapping;
 
 import dev.liora.anno.ApiMapping;
-import dev.liora.scanner.ApiMappingScanner;
+import dev.liora.scanner.ObjectScanner;
 
 import javax.servlet.http.HttpServletRequest;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.locks.ReentrantLock;
@@ -14,12 +15,12 @@ import java.util.concurrent.locks.ReentrantLock;
  */
 public class HandlerMapping {
 
-    private final ApiMappingScanner apiMappingScanner;
+    private final ObjectScanner objectScanner;
     private volatile HandlerMethod[] handlerMethods;
     private final ReentrantLock lock = new ReentrantLock();
 
-    public HandlerMapping(ApiMappingScanner apiMappingScanner) {
-        this.apiMappingScanner = apiMappingScanner;
+    public HandlerMapping(ObjectScanner objectScanner) {
+        this.objectScanner = objectScanner;
     }
 
     /**
@@ -58,7 +59,7 @@ public class HandlerMapping {
      */
     private HandlerMethod[] initHandlerMethod() {
         // 扫描所有的实例
-        Set<Object> instances = apiMappingScanner.scanAndCreateInstance();
+        Set<Object> instances = objectScanner.scanAndCreateInstance();
         // 防止路径冲突的集合
         Set<String> pathSet = new HashSet<>();
         // 存储方法处理器的集合
@@ -72,7 +73,7 @@ public class HandlerMapping {
             // 获取所有的方法
             Method[] methods = instance.getClass().getMethods();
             for (Method method : methods) {
-                if (!method.isAnnotationPresent(ApiMapping.class)) {
+                if (!method.isAnnotationPresent(ApiMapping.class) || !Modifier.isPublic(method.getModifiers())) {
                     continue;
                 }
                 ApiMapping apiMapping = method.getAnnotation(ApiMapping.class);

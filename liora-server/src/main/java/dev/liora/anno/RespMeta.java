@@ -12,4 +12,6 @@ public @interface RespMeta {
     int status() default 200;
 
     String contentType() default "text/html;charset=utf-8";
+
+    Header[] headers() default {};
 }
